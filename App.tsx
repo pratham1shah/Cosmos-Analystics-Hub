@@ -10,11 +10,72 @@ import { generateHistoricalData } from './utils/dataGenerator';
 import { TimelineChart, SuccessRateChart } from './components/Charts';
 import { StatsCard } from './components/StatsCard';
 import { ChatAssistant } from './components/ChatAssistant';
+import { NewsSection } from './components/NewsSection';
 import { AGENCY_COLORS, AGENCIES } from './constants';
 import { AgencyName, AgencyStats, LaunchData } from './types';
 import { analyzeAgencyTrends } from './services/geminiService';
 
 const RAW_DATA = generateHistoricalData();
+
+// Component for the dynamic background
+const OrbitalBackground: React.FC = () => {
+  const orbits = [
+    { radius: '150px', duration: '15s', color: 'bg-blue-500', size: 'w-4 h-4', dir: 'orbit-cw' },
+    { radius: '250px', duration: '25s', color: 'bg-purple-500', size: 'w-6 h-6', dir: 'orbit-ccw' },
+    { radius: '400px', duration: '45s', color: 'bg-indigo-400', size: 'w-3 h-3', dir: 'orbit-cw' },
+    { radius: '550px', duration: '60s', color: 'bg-emerald-500', size: 'w-5 h-5', dir: 'orbit-ccw' },
+    { radius: '700px', duration: '90s', color: 'bg-rose-400', size: 'w-2 h-2', dir: 'orbit-cw' },
+  ];
+
+  // Generate static stars once
+  const stars = useMemo(() => Array.from({ length: 150 }).map((_, i) => ({
+    top: `${Math.random() * 100}%`,
+    left: `${Math.random() * 100}%`,
+    size: `${Math.random() * 2 + 1}px`,
+    opacity: Math.random() * 0.5 + 0.1,
+  })), []);
+
+  return (
+    <div className="fixed inset-0 pointer-events-none overflow-hidden bg-slate-950">
+      {/* Starfield */}
+      {stars.map((star, i) => (
+        <div 
+          key={i} 
+          className="star" 
+          style={{ top: star.top, left: star.left, width: star.size, height: star.size, opacity: star.opacity }} 
+        />
+      ))}
+
+      {/* Center Glow (The Sun) */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-yellow-500/20 blur-[80px] rounded-full animate-pulse"></div>
+      
+      {/* Orbital paths and planets */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-0 h-0">
+        {orbits.map((orbit, i) => (
+          <React.Fragment key={i}>
+            <div 
+              className="orbit-path" 
+              style={{ width: `calc(${orbit.radius} * 2)`, height: `calc(${orbit.radius} * 2)` }} 
+            />
+            <div 
+              className={`planet ${orbit.color} blur-[1px] ${orbit.size} ${orbit.dir}`} 
+              style={{ 
+                '--orbit-radius': orbit.radius, 
+                animationDuration: orbit.duration 
+              } as React.CSSProperties} 
+            >
+              <div className={`absolute inset-0 ${orbit.color} blur-md opacity-50`}></div>
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+
+      {/* Atmospheric Gradients */}
+      <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[60%] bg-blue-900/10 blur-[120px] rounded-full"></div>
+      <div className="absolute bottom-[-20%] left-[-10%] w-[60%] h-[60%] bg-purple-900/10 blur-[120px] rounded-full"></div>
+    </div>
+  );
+};
 
 const App: React.FC = () => {
   const [selectedAgency, setSelectedAgency] = useState<string>('All');
@@ -69,39 +130,38 @@ const App: React.FC = () => {
   }, [selectedAgency]);
 
   return (
-    <div className="flex h-screen bg-slate-950 overflow-hidden text-slate-200">
-      {/* Background Decor */}
-      <div className="fixed inset-0 pointer-events-none opacity-20">
-        <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-600/20 blur-[150px] rounded-full"></div>
-        <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] bg-purple-600/10 blur-[150px] rounded-full"></div>
-      </div>
+    <div className="flex h-screen overflow-hidden text-slate-200">
+      <OrbitalBackground />
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
         {/* Header */}
-        <header className="h-20 border-b border-slate-800 flex items-center justify-between px-8 backdrop-blur-md bg-slate-950/50">
+        <header className="h-20 border-b border-slate-800/50 flex items-center justify-between px-8 backdrop-blur-xl bg-slate-950/40">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
-              <Rocket className="text-white w-6 h-6" />
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-xl blur opacity-25 group-hover:opacity-50 transition-opacity"></div>
+              <div className="relative w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center border border-slate-700">
+                <Rocket className="text-blue-400 w-5 h-5 group-hover:scale-110 transition-transform" />
+              </div>
             </div>
             <div>
-              <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">Cosmos Analytics</h1>
+              <h1 className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-400">ORBIT</h1>
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span className="text-[10px] uppercase tracking-widest text-slate-500 font-mono">System Live • Datasets Synced</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className="text-[9px] uppercase tracking-[0.3em] text-slate-500 font-mono">Deep Space Data Interface</span>
               </div>
             </div>
           </div>
 
-          <nav className="flex items-center gap-2 bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
+          <nav className="hidden md:flex items-center gap-1 bg-slate-900/30 p-1 rounded-xl border border-slate-800/50 backdrop-blur-md">
             {['All', ...AGENCIES].map(agency => (
               <button
                 key={agency}
                 onClick={() => setSelectedAgency(agency)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${
                   selectedAgency === agency 
-                    ? 'bg-blue-600 text-white shadow-md' 
-                    : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'
+                    ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30' 
+                    : 'text-slate-500 hover:text-slate-300'
                 }`}
               >
                 {agency}
@@ -159,14 +219,14 @@ const App: React.FC = () => {
             {/* Visual Charts Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               {/* Primary Timeline */}
-              <div className="lg:col-span-2 bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm">
+              <div className="lg:col-span-2 bg-slate-900/30 border border-slate-800/50 rounded-2xl p-6 backdrop-blur-md">
                 <div className="flex items-center justify-between mb-8">
                   <div>
                     <h3 className="text-lg font-bold text-white flex items-center gap-2">
                       <History className="w-5 h-5 text-blue-400" />
                       Global Launch Trajectory
                     </h3>
-                    <p className="text-slate-500 text-sm mt-1">Comparing agency volume across decades (1960–2024)</p>
+                    <p className="text-slate-500 text-sm mt-1 font-medium">Agency volume across decades (1960–2024)</p>
                   </div>
                   <div className="flex gap-4">
                     <div className="flex items-center gap-2">
@@ -179,16 +239,16 @@ const App: React.FC = () => {
               </div>
 
               {/* Success Comparison */}
-              <div className="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur-sm">
+              <div className="bg-slate-900/30 border border-slate-800/50 rounded-2xl p-6 backdrop-blur-md">
                 <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
                   <Database className="w-5 h-5 text-emerald-400" />
                   Reliability Ranking
                 </h3>
-                <p className="text-slate-500 text-sm mb-6">Historical mission success percentage by agency</p>
+                <p className="text-slate-500 text-sm mb-6 font-medium">Mission success percentage by agency</p>
                 <SuccessRateChart data={successRateData} />
                 <div className="mt-4 space-y-2">
                   {successRateData.slice(0, 3).map((s, i) => (
-                    <div key={s.name} className="flex items-center justify-between text-xs py-2 border-b border-slate-800/50">
+                    <div key={s.name} className="flex items-center justify-between text-xs py-2 border-b border-slate-800/30">
                       <span className="flex items-center gap-2">
                         <span className="text-slate-500 font-mono">0{i+1}</span>
                         <span className="text-slate-300 font-medium">{s.name}</span>
@@ -200,65 +260,57 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Gemini Analysis Section */}
-            <div className="bg-gradient-to-br from-indigo-900/20 to-slate-900 border border-indigo-500/20 rounded-2xl p-8 relative overflow-hidden">
-               <div className="absolute top-0 right-0 p-10 opacity-10">
-                  <Cpu className="w-32 h-32" />
-               </div>
-               <div className="relative z-10 flex flex-col md:flex-row gap-8 items-start">
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="w-6 h-6 text-indigo-400" />
-                        <h3 className="text-xl font-bold text-indigo-100">AI Trends Intelligence</h3>
-                      </div>
-                      <div className="flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full">
-                        <Activity className="w-3 h-3 text-indigo-400" />
-                        <span className="text-[10px] uppercase tracking-wider text-indigo-300 font-bold">2020–2024 High-Res Analysis</span>
-                      </div>
+            {/* News and AI Section Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <NewsSection />
+
+              <div className="bg-gradient-to-br from-indigo-900/20 to-slate-900/60 border border-indigo-500/20 rounded-2xl p-8 relative overflow-hidden flex flex-col justify-between h-full backdrop-blur-md">
+                <div className="absolute top-0 right-0 p-10 opacity-5">
+                    <Cpu className="w-32 h-32" />
+                </div>
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-6 h-6 text-indigo-400" />
+                      <h3 className="text-xl font-bold text-indigo-100">AI Trends</h3>
                     </div>
-                    <div className="prose prose-invert max-w-none text-slate-400 leading-relaxed min-h-[100px]">
-                      {aiAnalysis ? (
-                        <p className="animate-in fade-in slide-in-from-bottom-2 duration-500">{aiAnalysis}</p>
-                      ) : (
-                        <p className="italic text-slate-500">
-                          Select an agency and generate a deep-dive analysis. The model will contrast 
-                          historical records with the most recent 5-year trend (2020-2024).
-                        </p>
-                      )}
-                    </div>
-                    <button 
-                      onClick={handleAnalyze}
-                      disabled={isAnalyzing}
-                      className="mt-6 flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold transition-all shadow-lg shadow-indigo-600/20 disabled:opacity-50"
-                    >
-                      {isAnalyzing ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <Cpu className="w-5 h-5" />}
-                      {isAnalyzing ? 'Analyzing 2020–2024 Trajectory...' : 'Generate Trend Insight'}
-                    </button>
-                  </div>
-                  <div className="w-full md:w-64 bg-slate-950/40 rounded-xl p-4 border border-slate-800/50 backdrop-blur-sm">
-                    <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Context Metadata</h4>
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-slate-500">Agency:</span>
-                        <span className="text-indigo-400 font-bold">{selectedAgency}</span>
-                      </div>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-slate-500">Focus Window:</span>
-                        <span className="text-slate-300 font-bold">2020-2024</span>
-                      </div>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-slate-500">Sample Count:</span>
-                        <span className="text-slate-300 font-bold">{RAW_DATA.length} records</span>
-                      </div>
+                    <div className="flex items-center gap-2 px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-full">
+                      <Activity className="w-3 h-3 text-indigo-400" />
+                      <span className="text-[10px] uppercase tracking-wider text-indigo-300 font-bold">2020–2024 High-Res Analysis</span>
                     </div>
                   </div>
-               </div>
+                  <div className="prose prose-invert max-w-none text-slate-400 leading-relaxed min-h-[100px]">
+                    {aiAnalysis ? (
+                      <p className="animate-in fade-in slide-in-from-bottom-2 duration-500">{aiAnalysis}</p>
+                    ) : (
+                      <p className="italic text-slate-500">
+                        Select an agency and generate a deep-dive analysis. The model will contrast 
+                        historical records with the most recent 5-year trend (2020-2024).
+                      </p>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="relative z-10 mt-8 flex flex-col sm:flex-row items-center gap-4">
+                  <button 
+                    onClick={handleAnalyze}
+                    disabled={isAnalyzing}
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold transition-all shadow-lg shadow-indigo-600/20 disabled:opacity-50"
+                  >
+                    {isAnalyzing ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> : <Cpu className="w-5 h-5" />}
+                    {isAnalyzing ? 'Analyzing Trajectory...' : 'Generate Trend Insight'}
+                  </button>
+                  <div className="flex gap-4 text-[10px] uppercase tracking-widest text-slate-500 font-bold">
+                    <span>Agency: <span className="text-indigo-400">{selectedAgency}</span></span>
+                    <span>Window: <span className="text-slate-300">2020-2024</span></span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Footer Data Grid */}
-            <div className="bg-slate-900/40 border border-slate-800 rounded-2xl overflow-hidden">
-               <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="bg-slate-900/30 border border-slate-800/50 rounded-2xl overflow-hidden backdrop-blur-md">
+               <div className="px-6 py-4 border-b border-slate-800/50 flex items-center justify-between bg-slate-950/20">
                   <h3 className="font-bold text-slate-300">Raw Mission Logs</h3>
                   <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">Click a row for detailed telemetry</span>
                </div>
@@ -273,7 +325,7 @@ const App: React.FC = () => {
                         <th className="px-6 py-3 font-medium text-right">Failure</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/50">
+                    <tbody className="divide-y divide-slate-800/30">
                       {RAW_DATA.filter(d => selectedAgency === 'All' || d.agency === selectedAgency).slice().reverse().map((row, i) => (
                         <tr 
                           key={i} 
@@ -300,14 +352,14 @@ const App: React.FC = () => {
       </main>
 
       {/* AI Assistant Sidebar */}
-      <aside className={`w-[350px] bg-slate-950 border-l border-slate-800 transform transition-transform duration-300 absolute lg:relative right-0 h-full z-20 ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-        <ChatAssistant context={`Dashboard focused on ${selectedAgency}. Total Launches: ${stats.totalLaunches}, Success: ${stats.successRate}%. Peak: ${stats.peakYear}. Viewing data for ${AGENCIES.join(', ')}.`} />
+      <aside className={`w-[350px] bg-slate-950/80 backdrop-blur-3xl border-l border-slate-800/50 transform transition-transform duration-300 absolute lg:relative right-0 h-full z-20 ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <ChatAssistant context={`Dashboard for Orbit. Focus: ${selectedAgency}. Total Launches: ${stats.totalLaunches}, Success: ${stats.successRate}%. Peak: ${stats.peakYear}. Viewing data for ${AGENCIES.join(', ')}.`} />
       </aside>
 
       {/* Detail Modal */}
       {selectedLaunch && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-300"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300"
           onClick={() => setSelectedLaunch(null)}
         >
           <div 
@@ -378,7 +430,7 @@ const App: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-800">
+              <div className="pt-4 border-t border-slate-800/50">
                 <p className="text-[11px] text-slate-500 italic leading-relaxed">
                   * Telemetry data is derived from historical archives and extrapolated based on technical agency benchmarks of the {selectedLaunch.year} era.
                 </p>
