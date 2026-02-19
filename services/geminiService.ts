@@ -7,19 +7,43 @@ const genAI = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
 export const analyzeAgencyTrends = async (agency: string, stats: AgencyStats, history: LaunchData[]) => {
   const model = 'gemini-3-flash-preview';
   
-  const recentHistory = history.filter(h => h.agency === agency).slice(-10);
-  const dataSummary = JSON.stringify(recentHistory.map(h => ({ y: h.year, l: h.launches, s: h.success })));
+  // Filter for agency-specific history
+  const agencyHistory = agency === 'All' 
+    ? history 
+    : history.filter(h => h.agency === agency);
+  
+  // Specifically isolate and aggregate the last 5 years (2020-2024)
+  const last5Years = agencyHistory.filter(h => h.year >= 2020);
+  const fiveYearLaunches = last5Years.reduce((sum, h) => sum + h.launches, 0);
+  const fiveYearSuccess = last5Years.reduce((sum, h) => sum + h.success, 0);
+  const fiveYearRate = fiveYearLaunches ? ((fiveYearSuccess / fiveYearLaunches) * 100).toFixed(1) : "0";
+
+  // Summarize the 5-year annual trajectory for the prompt
+  const annualTrend = last5Years.reduce((acc: any, h) => {
+    acc[h.year] = (acc[h.year] || 0) + h.launches;
+    return acc;
+  }, {});
 
   const prompt = `
-    You are a specialized space exploration data scientist. Analyze the performance of ${agency}.
-    Metrics:
-    - Total Launches: ${stats.totalLaunches}
-    - Success Rate: ${stats.successRate}%
-    - Peak Launch Year: ${stats.peakYear}
-    - Recent Decade Trend: ${dataSummary}
+    You are a specialized space exploration data scientist. Analyze the performance of ${agency === 'All' ? 'the Global Space Sector' : agency}.
+    
+    HISTORICAL CONTEXT:
+    - Total Lifetime Launches: ${stats.totalLaunches}
+    - Historical Success Rate: ${stats.successRate}%
+    - Peak Launch Year (Historically): ${stats.peakYear}
+    
+    RECENT 5-YEAR HIGH-RESOLUTION DATA (2020-2024):
+    - 5-Year Total Volume: ${fiveYearLaunches} launches
+    - 5-Year Success Rate: ${fiveYearRate}%
+    - Annual Launch Count (2020-2024): ${JSON.stringify(annualTrend)}
 
-    Provide a sophisticated 3-sentence summary of their strategic evolution, technical reliability, and historical significance. 
-    Avoid generic praise; focus on data-driven observations about their trajectory.
+    INSTRUCTION:
+    Provide a sophisticated 3-sentence summary of the trajectory.
+    1. Contrast the recent 5-year performance (2020-2024) against their long-term historical norm.
+    2. Identify the specific technical or strategic momentum shift visible in the 2020-2024 data points.
+    3. Forecast the operational outlook for the 2030s based on these recent metrics.
+    
+    Tone: Professional, data-driven, and objective. Avoid flowery language.
   `;
 
   try {
@@ -27,14 +51,14 @@ export const analyzeAgencyTrends = async (agency: string, stats: AgencyStats, hi
       model,
       contents: prompt,
       config: {
-        temperature: 0.7,
-        topP: 0.9,
+        temperature: 0.75,
+        topP: 0.95,
       }
     });
     return response.text;
   } catch (error) {
     console.error("Gemini Analysis Error:", error);
-    return "The analytical module is currently offline. Please check your celestial connection.";
+    return "Analysis failed to stabilize. Please verify the celestial data stream and try again.";
   }
 };
 
@@ -42,7 +66,7 @@ export const chatWithHistorian = async (query: string, context: string) => {
   const model = 'gemini-3-flash-preview';
   const prompt = `
     Context: You are a "Cosmic Historian" integrated into a data dashboard. 
-    The dashboard shows space launch data from 1960 to 2024 for NASA, SpaceX, Roscosmos, etc.
+    The dashboard shows space launch data from 1960 to 2024.
     Current View Summary: ${context}
     
     User Query: ${query}
