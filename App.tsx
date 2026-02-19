@@ -4,7 +4,7 @@ import {
   Rocket, Globe, Zap, Calendar, TrendingUp, Info, 
   Menu, X, Sparkles, Layers, Box, Search,
   ChevronRight, Database, History, Cpu, Activity,
-  DollarSign, Weight, CheckCircle2, AlertCircle
+  DollarSign, Weight, CheckCircle2, AlertCircle, Bot
 } from 'lucide-react';
 import { generateHistoricalData } from './utils/dataGenerator';
 import { TimelineChart, SuccessRateChart } from './components/Charts';
@@ -79,7 +79,7 @@ const OrbitalBackground: React.FC = () => {
 
 const App: React.FC = () => {
   const [selectedAgency, setSelectedAgency] = useState<string>('All');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [selectedLaunch, setSelectedLaunch] = useState<LaunchData | null>(null);
@@ -130,7 +130,7 @@ const App: React.FC = () => {
   }, [selectedAgency]);
 
   return (
-    <div className="flex h-screen overflow-hidden text-slate-200">
+    <div className="relative flex h-screen overflow-hidden text-slate-200">
       <OrbitalBackground />
 
       {/* Main Content Area */}
@@ -173,18 +173,12 @@ const App: React.FC = () => {
             <button className="p-2.5 text-slate-400 hover:text-white transition-colors">
               <Search className="w-5 h-5" />
             </button>
-            <button 
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="lg:hidden p-2.5 text-slate-400 hover:text-white"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
           </div>
         </header>
 
         {/* Dashboard Scroll Area */}
         <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-          <div className="max-w-6xl mx-auto space-y-8">
+          <div className="max-w-6xl mx-auto space-y-8 pb-20">
             
             {/* Stats Overview */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -351,15 +345,40 @@ const App: React.FC = () => {
         </div>
       </main>
 
-      {/* AI Assistant Sidebar */}
-      <aside className={`w-[350px] bg-slate-950/80 backdrop-blur-3xl border-l border-slate-800/50 transform transition-transform duration-300 absolute lg:relative right-0 h-full z-20 ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-        <ChatAssistant context={`Dashboard for Orbit. Focus: ${selectedAgency}. Total Launches: ${stats.totalLaunches}, Success: ${stats.successRate}%. Peak: ${stats.peakYear}. Viewing data for ${AGENCIES.join(', ')}.`} />
-      </aside>
+      {/* Floating Chat Assistant */}
+      <div className={`fixed bottom-24 right-8 z-50 w-[400px] h-[600px] max-h-[80vh] bg-slate-950/90 backdrop-blur-3xl border border-slate-800 shadow-2xl rounded-3xl overflow-hidden transition-all duration-300 origin-bottom-right ${isChatOpen ? 'scale-100 opacity-100 pointer-events-auto' : 'scale-90 opacity-0 pointer-events-none translate-y-4'}`}>
+        <div className="flex flex-col h-full">
+           <div className="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-900/50">
+             <div className="flex items-center gap-2">
+                <Bot className="w-5 h-5 text-blue-400" />
+                <span className="font-bold text-sm uppercase tracking-widest text-white">Cosmic Historian</span>
+             </div>
+             <button onClick={() => setIsChatOpen(false)} className="p-1 hover:bg-slate-800 rounded-lg text-slate-400 transition-colors">
+                <X className="w-5 h-5" />
+             </button>
+           </div>
+           <ChatAssistant context={`Dashboard for Orbit. Focus: ${selectedAgency}. Total Launches: ${stats.totalLaunches}, Success: ${stats.successRate}%. Peak: ${stats.peakYear}. Viewing data for ${AGENCIES.join(', ')}.`} />
+        </div>
+      </div>
+
+      {/* Floating Toggle Button */}
+      <button 
+        onClick={() => setIsChatOpen(!isChatOpen)}
+        className={`fixed bottom-8 right-8 z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl border ${isChatOpen ? 'bg-slate-800 border-slate-700 text-slate-400' : 'bg-blue-600 border-blue-500 text-white hover:scale-110 active:scale-95 shadow-blue-500/20'}`}
+      >
+        {isChatOpen ? <X className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
+        {!isChatOpen && (
+          <span className="absolute -top-1 -right-1 flex h-4 w-4">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-4 w-4 bg-blue-500 border-2 border-slate-950"></span>
+          </span>
+        )}
+      </button>
 
       {/* Detail Modal */}
       {selectedLaunch && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-300"
           onClick={() => setSelectedLaunch(null)}
         >
           <div 
